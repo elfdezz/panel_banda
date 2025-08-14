@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Panel Banda RP</title>
+<style>
+body { 
+    background: black; 
+    color: #FFD700; 
+    font-family: Arial, sans-serif; 
+    text-align:center; 
+    margin:0; 
+    padding:0;
+}
+.container { 
+    max-width: 1000px; 
+    margin:auto; 
+    padding:20px; 
+}
+.dia-select { 
+    margin: 20px; 
+    font-size: 18px; 
+    padding:5px;
+}
+.turno { 
+    margin: 20px auto; 
+    padding:20px; 
+    background: rgba(255, 215, 0, 0.05); 
+    border-radius: 10px;
+    width: 90%;
+}
+.robo { 
+    margin:15px 0; 
+    padding:15px; 
+    background: rgba(0,0,0,0.4);
+    border-radius: 10px;
+    display:flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+    transition: 0.3s;
+}
+.robo h4 { 
+    margin: 0 0 10px 0; 
+}
+.botin-inputs { 
+    display:flex; 
+    flex-direction: column; 
+    align-items: flex-start; 
+    margin-bottom: 10px;
+}
+.botin-inputs label { margin: 5px 0 2px 0; }
+.botin-inputs input { 
+    width: 120px; 
+    padding:3px 5px; 
+    border-radius:5px; 
+    border:none; 
+    text-align:center;
+}
+.slider-container { 
+    display:flex; 
+    align-items:center; 
+    margin-top:10px; 
+}
+.slider { 
+    width:60px; 
+    height:25px; 
+    background: #555; 
+    border-radius: 15px; 
+    position: relative; 
+    cursor: pointer;
+}
+.slider-ball { 
+    width: 25px; 
+    height: 25px; 
+    background: #FFD700; 
+    border-radius: 50%; 
+    position: absolute; 
+    top: 0; 
+    left: 17px; 
+    transition: 0.3s;
+}
+.slider.left .slider-ball { left: 0; }
+.slider.center .slider-ball { left: 17px; }
+.slider.right .slider-ball { left: 34px; }
+
+.robo-estado-text {
+    position: absolute;
+    top:50%;
+    left:50%;
+    transform: translate(-50%, -50%);
+    font-size: 30px;
+    font-weight: bold;
+    color: white;
+    pointer-events: none;
+}
+
+/* Participantes */
+.participantes {
+    display:flex;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+.participante {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid #FFD700;
+    border-radius: 5px;
+    padding:5px 10px;
+    margin: 3px;
+    cursor:pointer;
+    transition: 0.3s;
+}
+.participante.seleccionado {
+    background: rgba(0,128,0,0.5);
+}
+
+#totales { 
+    margin-top:30px; 
+    text-align:left; 
+    padding:15px; 
+    border-top: 2px solid #FFD700; 
+    border-radius:10px;
+    width:90%;
+    margin-left:auto;
+    margin-right:auto;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" style="margin-top:100px;">
+    <h2>Acceso</h2>
+    <input type="password" id="codigoAcceso" placeholder="Código de acceso">
+    <button onclick="verificarCodigo()">Entrar</button>
+    <p id="error" style="color:red;"></p>
+</div>
+
+<!-- PANEL -->
+<div id="panel" style="display:none;">
+<div class="container">
+    <h1>Panel Banda RP</h1>
+    <label for="dia">Selecciona día:</label>
+    <select id="dia" class="dia-select" onchange="mostrarRobos()">
+        <option value="lunes">Lunes</option>
+        <option value="martes">Martes</option>
+        <option value="miercoles">Miércoles</option>
+        <option value="jueves">Jueves</option>
+        <option value="viernes">Viernes</option>
+        <option value="sabado">Sábado</option>
+        <option value="domingo">Domingo</option>
+    </select>
+
+    <div id="robos-container"></div>
+
+    <div id="totales">
+        <h2>Botín esta semana</h2>
+        <p id="botin-semana">$0</p>
+    </div>
+</div>
+</div>
+
+<script>
+// =================== LOGIN ===================
+const codigoCorrecto = "labruma"; // cambia la clave aquí
+function verificarCodigo() {
+    const input = document.getElementById("codigoAcceso").value.trim();
+    if (input === codigoCorrecto) {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("panel").style.display = "block";
+    } else {
+        document.getElementById("error").innerText = "Código incorrecto";
+    }
+}
+
+// =================== PANEL ===================
+const integrantes = ["Juan","Pedo","Carla","Luz","Ana"];
+const diasSemana = ["lunes","martes","miercoles","jueves","viernes","sabado","domingo"];
+
+const datos = {};
+diasSemana.forEach(dia=>{
+    datos[dia] = {manana:{}, tarde:{}};
+    ["manana","tarde"].forEach(turno=>{
+        datos[dia][turno] = {
+            "Joyeria": {estado:"center", botin:{Cadenas:0, Relojes:0, Diamantes:0, PiedraRoja:0}, participantes:[]},
+            "Banco Paleto": {estado:"center", botin:{dinero:0}, participantes:[]},
+            "Amunation": {estado:"center", botin:{PartesArmas:0, MunicionLiviana:0, DineroNegro:0}, participantes:[]},
+            "Casa de empeños": {estado:"center", botin:{dinero:0}, participantes:[]},
+            "Life Invader": {estado:"center", botin:{dinero:0}, participantes:[]}
+        };
+    });
+});
+
+function mostrarRobos(){
+    const dia = document.getElementById("dia").value;
+    const container = document.getElementById("robos-container");
+    container.innerHTML = "";
+
+    ["manana","tarde"].forEach(turno=>{
+        const turnoDiv = document.createElement("div");
+        turnoDiv.className = "turno";
+        turnoDiv.innerHTML = `<h3>${turno.toUpperCase()}</h3>`;
+
+        for(let robo in datos[dia][turno]){
+            const roboData = datos[dia][turno][robo];
+            const roboDiv = document.createElement("div");
+            roboDiv.className = "robo";
+
+            // Estado GANADO/PERDIDO
+            const estadoTexto = document.createElement("div");
+            estadoTexto.className = "robo-estado-text";
+            if(roboData.estado==="right"){
+                roboDiv.style.background = "rgba(0,128,0,0.5)";
+                estadoTexto.innerText = "GANADO";
+                roboDiv.appendChild(estadoTexto);
+            } else if(roboData.estado==="left"){
+                roboDiv.style.background = "rgba(139,0,0,0.7)";
+                estadoTexto.innerText = "PERDIDO";
+                estadoTexto.style.color = "white";
+                roboDiv.appendChild(estadoTexto);
+            } else {
+                roboDiv.style.background = "rgba(0,0,0,0.4)";
+            }
+
+            const titulo = document.createElement("h4");
+            titulo.innerText = robo;
+            roboDiv.appendChild(titulo);
+
+            // Participantes
+            const partDiv = document.createElement("div");
+            partDiv.className = "participantes";
+            integrantes.forEach(nombre=>{
+                const p = document.createElement("div");
+                p.className = "participante" + (roboData.participantes.includes(nombre) ? " seleccionado" : "");
+                p.innerText = nombre;
+                p.onclick = ()=>{
+                    const index = roboData.participantes.indexOf(nombre);
+                    if(index>-1) roboData.participantes.splice(index,1);
+                    else roboData.participantes.push(nombre);
+                    mostrarRobos();
+                };
+                partDiv.appendChild(p);
+            });
+            roboDiv.appendChild(partDiv);
+
+            // Botín
+            const inputsDiv = document.createElement("div");
+            inputsDiv.className = "botin-inputs";
+            for(let key in roboData.botin){
+                const label = document.createElement("label");
+                label.innerText = key;
+                const input = document.createElement("input");
+                input.type = "number";
+                input.min = 0;
+                input.value = roboData.botin[key];
+                input.oninput = ()=>{
+                    roboData.botin[key] = parseInt(input.value) || 0;
+                    actualizarTotales();
+                };
+                inputsDiv.appendChild(label);
+                inputsDiv.appendChild(input);
+            }
+            roboDiv.appendChild(inputsDiv);
+
+            // Slider de estado
+            const sliderDiv = document.createElement("div");
+            sliderDiv.className = "slider-container";
+            const slider = document.createElement("div");
+            slider.className = "slider "+roboData.estado;
+            const ball = document.createElement("div");
+            ball.className = "slider-ball";
+            slider.appendChild(ball);
+            slider.onclick = ()=>{
+                if(roboData.estado==="center") roboData.estado="right";
+                else if(roboData.estado==="right") roboData.estado="left";
+                else roboData.estado="center";
+                mostrarRobos();
+            };
+            sliderDiv.appendChild(slider);
+            roboDiv.appendChild(sliderDiv);
+
+            turnoDiv.appendChild(roboDiv);
+        }
+
+        container.appendChild(turnoDiv);
+    });
+
+    actualizarTotales();
+}
+
+function actualizarTotales(){
+    let botinSemana = 0;
+    diasSemana.forEach(dia=>{
+        ["manana","tarde"].forEach(turno=>{
+            for(let robo in datos[dia][turno]){
+                const roboData = datos[dia][turno][robo];
+                if(roboData.estado==="right"){
+                    for(let key in roboData.botin){
+                        botinSemana += roboData.botin[key] || 0;
+                    }
+                }
+            }
+        });
+    });
+    document.getElementById("botin-semana").innerText = "$"+botinSemana;
+}
+
+mostrarRobos();
+</script>
+</body>
+</html>
